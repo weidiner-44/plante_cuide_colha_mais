@@ -1,1 +1,21 @@
-{"expo":{"name":"Plante Cuide Colha Mais","slug":"plante_cuide_colha_mais","version":"1.0.0","orientation":"portrait","userInterfaceStyle":"light","assetBundlePatterns":["**/*"]}}
+{
+  "expo": {
+    "name": "Plante Cuide Colha Mais",
+    "slug": "plante_cuide_colha_mais",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "web": {
+      "favicon": "./assets/icon.png",
+      "bundler": "metro"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#135113"
+      }
+    }
+  }
+}

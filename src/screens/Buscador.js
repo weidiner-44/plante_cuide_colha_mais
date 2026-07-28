@@ -1,6 +1,14 @@
 // src/screens/Buscador.js
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+import { 
+  View, 
+  Text, 
+  TextInput, 
+  Pressable, 
+  ScrollView, 
+  StyleSheet, 
+  Platform 
+} from 'react-native';
 
 export default function Buscador({ navigation }) {
   const [busca, setBusca] = useState('como plantar alface');
@@ -22,168 +30,253 @@ export default function Buscador({ navigation }) {
     ]
   };
 
+  // Clique no Agrônomo IA
+  const handleAgronomo = () => {
+    if (navigation?.navigate) {
+      navigation.navigate('ChatAgronomo');
+    } else {
+      console.log('Navegando para o Chat do Agrônomo!');
+    }
+  };
+
+  // Clique no SIM
+  const handleSim = () => {
+    if (navigation?.navigate) {
+      navigation.navigate('ConfiguracaoCultivo', { cultura });
+    } else {
+      console.log('Iniciando cultivo de ' + cultura.nome);
+    }
+  };
+
+  // Clique no NÃO
+  const handleNao = () => {
+    setBusca('');
+  };
+
   return (
     <View style={styles.mainContainer}>
-      <ScrollView style={styles.scrollContainer} contentContainerStyle={{ paddingBottom: 110 }}>
+      <ScrollView 
+        style={styles.scrollContainer} 
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={true}
+      >
         
-        {/* Header e Barra de Pesquisa */}
+        {/* Barra de Pesquisa */}
         <View style={styles.headerBox}>
-          <Text style={styles.brandTitle}>Plante Cuide Colha Mais</Text>
           <View style={styles.searchContainer}>
+            <Text style={styles.searchIcon}>🔍</Text>
             <TextInput
               style={styles.searchInput}
               value={busca}
-              onChangeText={setBusca}
+              onChangeText={(text) => setBusca(text)}
               placeholder="Exemplo: como plantar alface..."
-              placeholderTextColor="#78909C"
+              placeholderTextColor="#888888"
             />
           </View>
         </View>
 
-        {/* Card Principal do Resultado */}
-        <View style={styles.culturaCard}>
-          <View style={styles.culturaHeader}>
-            <View>
-              <Text style={styles.culturaTitle}>{cultura.nome}</Text>
-              <Text style={styles.culturaSub}>Guia Completo de Cultivo</Text>
-            </View>
-            <View style={styles.badgeTempo}>
-              <Text style={styles.badgeText}>Tempo até a Colheita: {cultura.tempoColheita}</Text>
-            </View>
+        {/* Clima + Badge de Destaque */}
+        <View style={styles.topRow}>
+          <View style={styles.weatherBadge}>
+            <Text style={styles.weatherText}>☀️  |  🌧️  |  ☁️</Text>
           </View>
-
-          {/* Grid de Informações Básicas */}
-          <View style={styles.gridInfo}>
-            <View style={styles.infoCard}>
-              <Text style={styles.infoLabel}>Clima</Text>
-              <Text style={styles.infoValue}>{cultura.clima}</Text>
-            </View>
-
-            <View style={styles.infoCard}>
-              <Text style={styles.infoLabel}>Necessidade de Água</Text>
-              <Text style={styles.infoValue}>{cultura.agua}</Text>
-            </View>
-
-            <View style={styles.infoCard}>
-              <Text style={styles.infoLabel}>Variedades</Text>
-              <Text style={styles.infoValue}>{cultura.variedades}</Text>
-            </View>
-
-            <View style={styles.infoCard}>
-              <Text style={styles.infoLabel}>Época de Plantio</Text>
-              <Text style={styles.infoValue}>{cultura.epoca}</Text>
-            </View>
+          <View style={styles.badgeHighlight}>
+            <Text style={styles.badgeHighlightText}>COLHEITA EM DESTAQUE</Text>
           </View>
-
-          {/* Lista de Especificações Práticas */}
-          <View style={styles.specSection}>
-            <Text style={styles.specSectionTitle}>Especificações Práticas:</Text>
-            {cultura.especificacoes.map((item, index) => (
-              <View key={index} style={styles.specItem}>
-                <View style={styles.specBullet} />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.specTitle}>{item.titulo}:</Text>
-                  <Text style={styles.specDesc}>{item.desc}</Text>
-                </View>
-              </View>
-            ))}
-          </View>
-
-          {/* Bloco de Ação (Perguntando se deseja iniciar) */}
-          <View style={styles.ctaCard}>
-            <Text style={styles.ctaTitle}>Iniciar o cultivo da {cultura.nome}?</Text>
-            
-            <View style={styles.btnRow}>
-              <TouchableOpacity 
-                style={styles.btnSim}
-                onPress={() => navigation.navigate('ConfiguracaoCultivo', { cultura })}
-              >
-                <Text style={styles.btnSimText}>SIM</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity 
-                style={styles.btnNao}
-                onPress={() => setBusca('')}
-              >
-                <Text style={styles.btnNaoText}>NÃO</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-
         </View>
-      </ScrollView>
 
-      {/* Botão Flutuante do Agrônomo na parte inferior */}
-      <TouchableOpacity 
-        style={styles.aiFloatingBtn}
-        onPress={() => navigation.navigate('ChatAgronomo')}
-      >
-        <Text style={styles.aiTitle}>Dúvidas? Pergunte ao "Agrônomo Plante e Colha Muito"</Text>
-      </TouchableOpacity>
+        {/* Título Principal */}
+        <View style={styles.titleSection}>
+          <Text style={styles.culturaTitle}>{cultura.nome}</Text>
+          <Text style={styles.culturaSub}>Guia Completo de Cultivo</Text>
+        </View>
+
+        {/* Grid de Cards */}
+        <View style={styles.gridInfo}>
+          <View style={[styles.infoCard, { backgroundColor: '#FFFFFF' }]}>
+            <Text style={[styles.infoLabel, { color: '#000000' }]}>🌡️ Clima</Text>
+            <Text style={[styles.infoValue, { color: '#333333' }]}>{cultura.clima}</Text>
+          </View>
+
+          <View style={[styles.infoCard, { backgroundColor: '#0D4175' }]}>
+            <Text style={[styles.infoLabel, { color: '#FFFFFF' }]}>💧 Água</Text>
+            <Text style={[styles.infoValue, { color: '#E0F2FE' }]}>{cultura.agua}</Text>
+          </View>
+
+          <View style={[styles.infoCard, { backgroundColor: '#FAF3DC' }]}>
+            <Text style={[styles.infoLabel, { color: '#000000' }]}>🥬 Variedades</Text>
+            <Text style={[styles.infoValue, { color: '#333333' }]}>{cultura.variedades}</Text>
+          </View>
+
+          <View style={[styles.infoCard, { backgroundColor: '#C68A13' }]}>
+            <Text style={[styles.infoLabel, { color: '#3B1F00' }]}>📅 Plantio</Text>
+            <Text style={[styles.infoValue, { color: '#3B1F00' }]}>{cultura.epoca}</Text>
+          </View>
+
+          {/* CARD DO AGRÔNOMO IA */}
+          <Pressable 
+            style={({ pressed }) => [
+              styles.infoCard, 
+              styles.agronomoCard,
+              pressed && { opacity: 0.8 }
+            ]}
+            onPress={handleAgronomo}
+          >
+            <Text style={styles.agronomoLabel}>💬 Agrônomo IA</Text>
+            <Text style={styles.agronomoValue}>Dúvidas? Pergunte ao assistente "Plante e Colha Muito".</Text>
+          </Pressable>
+        </View>
+
+        {/* Especificações Práticas */}
+        <View style={styles.specSection}>
+          <Text style={styles.specSectionTitle}>Especificações Práticas:</Text>
+          {cultura.especificacoes.map((item, index) => (
+            <View key={index} style={styles.specItem}>
+              <Text style={styles.specIcon}>
+                {index === 0 ? '🪴' : index === 1 ? '📦' : index === 2 ? '💧' : index === 3 ? '🧹' : '🧺'}
+              </Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.specTitle}>{item.titulo}:</Text>
+                <Text style={styles.specDesc}>{item.desc}</Text>
+              </View>
+            </View>
+          ))}
+        </View>
+
+        {/* PERGUNTA FINAL E BOTÕES SIM / NÃO */}
+        <View style={styles.ctaCard}>
+          <Text style={styles.ctaQuestion}>Deseja iniciar o cultivo de {cultura.nome}?</Text>
+          <View style={styles.btnRow}>
+            <Pressable 
+              style={({ pressed }) => [
+                styles.btnSim,
+                pressed && { opacity: 0.8 }
+              ]}
+              onPress={handleSim}
+            >
+              <Text style={styles.btnSimText}>SIM</Text>
+            </Pressable>
+
+            <Pressable 
+              style={({ pressed }) => [
+                styles.btnNao,
+                pressed && { opacity: 0.8 }
+              ]}
+              onPress={handleNao}
+            >
+              <Text style={styles.btnNaoText}>NÃO</Text>
+            </Pressable>
+          </View>
+        </View>
+
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  // Fundo Verde Claro Geral
-  mainContainer: { flex: 1, backgroundColor: '#E2F0D9' },
-  scrollContainer: { flex: 1, padding: 16 },
-  
-  // Header
-  headerBox: { marginBottom: 16, alignItems: 'center' },
-  brandTitle: { fontSize: 22, fontWeight: '800', color: '#2E5A27', marginBottom: 12, letterSpacing: 0.5 },
+  mainContainer: { 
+    flex: 1, 
+    backgroundColor: '#073B1B',
+    width: '100%',
+    height: '100%'
+  },
+  scrollContainer: { 
+    flex: 1, 
+    paddingHorizontal: 16 
+  },
+  scrollContent: { 
+    flexGrow: 1, 
+    paddingTop: 16, 
+    paddingBottom: 100 
+  },
+
+  // Header & Busca
+  headerBox: { marginBottom: 14 },
   searchContainer: { 
     flexDirection: 'row', 
     alignItems: 'center', 
-    backgroundColor: '#FFFFFF', 
-    borderRadius: 8, 
-    paddingHorizontal: 14, 
-    borderWidth: 1, 
-    borderColor: '#C5E1A5',
-    width: '100%',
+    backgroundColor: '#F5F5ED', 
+    borderRadius: 25, 
+    paddingHorizontal: 16, 
     height: 48,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 4, elevation: 2
+    shadowColor: '#000', 
+    shadowOffset: { width: 0, height: 2 }, 
+    shadowOpacity: 0.1, 
+    shadowRadius: 4, 
+    elevation: 3
   },
-  searchInput: { flex: 1, fontSize: 14, color: '#1B5E20' },
-
-  // Card do Resultado
-  culturaCard: { backgroundColor: '#FFFFFF', borderRadius: 12, padding: 20, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.08, shadowRadius: 8, elevation: 3 },
-  culturaHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16, flexWrap: 'wrap', gap: 8 },
-  culturaTitle: { fontSize: 26, fontWeight: 'bold', color: '#1B5E20' },
-  culturaSub: { fontSize: 13, color: '#558B2F', marginTop: 2 },
-  badgeTempo: { backgroundColor: '#DCEDC8', paddingVertical: 6, paddingHorizontal: 12, borderRadius: 6 },
-  badgeText: { color: '#2E7D32', fontWeight: 'bold', fontSize: 12 },
-
-  // Grid
-  gridInfo: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 20 },
-  infoCard: { width: '48%', backgroundColor: '#F1F8E9', padding: 12, borderRadius: 8, borderWidth: 1, borderColor: '#DCEDC8' },
-  infoLabel: { fontSize: 11, color: '#33691E', fontWeight: '700', textTransform: 'uppercase' },
-  infoValue: { fontSize: 13, fontWeight: '600', color: '#2E5A27', marginTop: 4 },
-
-  // Lista
-  specSection: { borderTopWidth: 1, borderTopColor: '#DCEDC8', paddingTop: 16, marginBottom: 20 },
-  specSectionTitle: { fontSize: 16, fontWeight: 'bold', color: '#1B5E20', marginBottom: 12 },
-  specItem: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 10 },
-  specBullet: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#558B2F', marginTop: 7, marginRight: 10 },
-  specTitle: { fontSize: 14, fontWeight: 'bold', color: '#2E5A27' },
-  specDesc: { fontSize: 13, color: '#424242', marginTop: 1 },
-
-  // Botões de Confirmação (Marrom com Texto Branco)
-  ctaCard: { backgroundColor: '#F1F8E9', padding: 16, borderRadius: 10, borderWidth: 1, borderColor: '#C5E1A5', alignItems: 'center' },
-  ctaTitle: { fontSize: 16, fontWeight: 'bold', color: '#1B5E20', textAlign: 'center', marginBottom: 12 },
-  btnRow: { flexDirection: 'row', gap: 12, width: '100%', justifyContent: 'center' },
-  
-  btnSim: { flex: 1, backgroundColor: '#4E342E', paddingVertical: 12, borderRadius: 8, alignItems: 'center' },
-  btnSimText: { color: '#FFFFFF', fontWeight: 'bold', fontSize: 15, letterSpacing: 0.5 },
-  btnNao: { flex: 1, backgroundColor: '#6D4C41', paddingVertical: 12, borderRadius: 8, alignItems: 'center' },
-  btnNaoText: { color: '#FFFFFF', fontWeight: 'bold', fontSize: 15, letterSpacing: 0.5 },
-
-  // Botão Flutuante IA
-  aiFloatingBtn: { 
-    position: 'absolute', bottom: 16, left: 16, right: 16, 
-    backgroundColor: '#3E2723', alignItems: 'center', 
-    padding: 14, borderRadius: 8,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.25, shadowRadius: 8, elevation: 6
+  searchIcon: { marginRight: 8, fontSize: 16 },
+  searchInput: { 
+    flex: 1, 
+    fontSize: 14, 
+    color: '#1B5E20', 
+    fontWeight: '500',
+    paddingVertical: 0,
+    ...(Platform.OS === 'web' ? { outlineStyle: 'none' } : {})
   },
-  aiTitle: { color: '#FFF8E1', fontWeight: 'bold', fontSize: 13, textAlign: 'center' }
+
+  // Top Row
+  topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
+  weatherBadge: { backgroundColor: '#F5F5ED', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 15 },
+  weatherText: { fontSize: 12 },
+  badgeHighlight: { backgroundColor: '#5C3210', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10 },
+  badgeHighlightText: { color: '#E8C88B', fontSize: 10, fontWeight: 'bold' },
+
+  // Título
+  titleSection: { marginBottom: 14 },
+  culturaTitle: { fontSize: 30, fontWeight: 'bold', color: '#D3B47A' },
+  culturaSub: { fontSize: 14, color: '#A38652', marginTop: 2 },
+
+  // Grid Info
+  gridInfo: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', marginBottom: 14 },
+  infoCard: { width: '48%', padding: 12, borderRadius: 16, marginBottom: 12, elevation: 2 },
+  infoLabel: { fontSize: 13, fontWeight: 'bold', marginBottom: 4 },
+  infoValue: { fontSize: 11, lineHeight: 15 },
+
+  // Card do Agrônomo IA
+  agronomoCard: {
+    backgroundColor: '#3E2723',
+    width: '100%',
+    borderWidth: 1,
+    borderColor: '#5D4037',
+    ...(Platform.OS === 'web' ? { cursor: 'pointer' } : {})
+  },
+  agronomoLabel: { fontSize: 13, fontWeight: 'bold', color: '#FFECB3', marginBottom: 4 },
+  agronomoValue: { fontSize: 11, color: '#E0D0C0', lineHeight: 15 },
+
+  // Especificações
+  specSection: { marginBottom: 16 },
+  specSectionTitle: { fontSize: 16, fontWeight: 'bold', color: '#D3B47A', marginBottom: 10 },
+  specItem: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 8 },
+  specIcon: { fontSize: 16, marginRight: 10, marginTop: 2 },
+  specTitle: { fontSize: 13, fontWeight: 'bold', color: '#E5C98F' },
+  specDesc: { fontSize: 12, color: '#BCA06C', marginTop: 1 },
+
+  // Pergunta Final + Botões SIM / NÃO
+  ctaCard: { marginTop: 16, marginBottom: 20, alignItems: 'center' },
+  ctaQuestion: { fontSize: 15, fontWeight: 'bold', color: '#D3B47A', marginBottom: 12, textAlign: 'center' },
+  btnRow: { flexDirection: 'row', justifyContent: 'space-between', width: '100%' },
+  btnSim: { 
+    flex: 0.48, 
+    backgroundColor: '#12682C', 
+    paddingVertical: 14, 
+    borderRadius: 25, 
+    alignItems: 'center', 
+    elevation: 3,
+    ...(Platform.OS === 'web' ? { cursor: 'pointer' } : {})
+  },
+  btnSimText: { color: '#FFFFFF', fontWeight: 'bold', fontSize: 15 },
+  btnNao: { 
+    flex: 0.48, 
+    backgroundColor: '#052912', 
+    borderWidth: 1, 
+    borderColor: '#38200B', 
+    paddingVertical: 14, 
+    borderRadius: 25, 
+    alignItems: 'center',
+    ...(Platform.OS === 'web' ? { cursor: 'pointer' } : {})
+  },
+  btnNaoText: { color: '#D3B47A', fontWeight: 'bold', fontSize: 15 }
 });

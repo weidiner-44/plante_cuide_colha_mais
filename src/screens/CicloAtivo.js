@@ -1,18 +1,46 @@
 // src/screens/CicloAtivo.js
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Modal, Linking, StyleSheet, Alert, TextInput } from 'react-native';
 import { TOOL_LINKS } from '../services/affiliateLinks';
+
+// Função auxiliar segura para calcular os dias iniciais sem dar erro de NaN em datas brasileiras (DD/MM/YYYY)
+const calcularDiasIniciais = (dataInicio) => {
+  if (!dataInicio) return 0;
+  try {
+    let inicio;
+    if (typeof dataInicio === 'string' && dataInicio.includes('/')) {
+      const partes = dataInicio.split('/');
+      if (partes.length === 3) {
+        inicio = new Date(partes[2], partes[1] - 1, partes[0]);
+      } else {
+        inicio = new Date(dataInicio);
+      }
+    } else {
+      inicio = new Date(dataInicio);
+    }
+    if (isNaN(inicio.getTime())) return 0;
+
+    const hoje = new Date();
+    const diffTime = Math.abs(hoje - inicio);
+    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+    return diffDays;
+  } catch (e) {
+    return 0;
+  }
+};
 
 export default function CicloAtivo({ route, navigation }) {
   const { ciclo } = route.params || {};
 
   const [passoIndex, setPassoIndex] = useState(0);
-  const [diasExtra, setDiasExtra] = useState(0);
-  const [diasCorridos, setDiasCorridos] = useState(0);
+  
+  // Estado dos dias corridos inicializado com cálculo seguro
+  const [diasCorridos, setDiasCorridos] = useState(() => calcularDiasIniciais(ciclo?.dataInicio));
+
   const [modalConfirm, setModalConfirm] = useState({ visivel: false, acao: null, mensagem: '' });
   const [toolModal, setToolModal] = useState({ visivel: false, ferramenta: '' });
   
-  // 1. NOVO ESTADO: Armazena anotações por ID do passo
+  // Armazena anotações por ID do passo
   const [anotacoes, setAnotacoes] = useState({});
 
   // Estado para armazenar o relatório quando o ciclo é finalizado
@@ -32,18 +60,14 @@ export default function CicloAtivo({ route, navigation }) {
     { id: 11, diaAlvo: 50, titulo: 'Início da Colheita', detalhe: 'Dia oficial da colheita! Faça o corte na base da planta.', ferramentas: [] }
   ];
 
-  useEffect(() => {
-    if (ciclo?.dataInicio) {
-      const inicio = new Date(ciclo.dataInicio);
-      const hoje = new Date();
-      const diff = Math.floor((hoje - inicio) / (1000 * 60 * 60 * 24));
-      setDiasCorridos(diff + diasExtra);
-    }
-  }, [diasExtra]);
-
   const passoAtual = PASSOS_ALFACE[passoIndex] || PASSOS_ALFACE[0];
   const totalPassos = PASSOS_ALFACE.length;
-  const diasAteColheita = (50 + diasExtra) - diasCorridos;
+  const diasAteColheita = 50 - diasCorridos;
+
+  // Função direta para somar +1 dia no contador
+  const adicionarDiaExtra = () => {
+    setDiasCorridos(prev => prev + 1);
+  };
 
   // Atualiza a anotação do passo ativo
   const handleAnotacaoChange = (texto) => {
@@ -78,7 +102,7 @@ export default function CicloAtivo({ route, navigation }) {
     });
   };
 
-  // 2. GERAÇÃO DO RELATÓRIO INCLUINDO AS ANOTAÇÕES
+  // GERAÇÃO DO RELATÓRIO
   const gerarRelatorioFinal = () => {
     const historicoAnotacoes = PASSOS_ALFACE.map(passo => ({
       passoId: passo.id,
@@ -98,7 +122,6 @@ export default function CicloAtivo({ route, navigation }) {
     setRelatorioFinal(dados);
   };
 
-  // 3. DOWNLOAD DO CSV COM O HISTÓRICO COMPLETO DE OBSERVAÇÕES
   const baixarCSV = () => {
     if (!relatorioFinal) return;
 
@@ -107,7 +130,6 @@ export default function CicloAtivo({ route, navigation }) {
     
     conteudoCSV += `Passo,Etapa,Anotacao/Observacao\n`;
     relatorioFinal.historico.forEach(item => {
-      // Remove quebras de linha para não corromper o CSV
       const textoLimpo = item.anotacao.replace(/(\r\n|\n|\r)/gm, " ");
       conteudoCSV += `Passo ${item.passoId},"${item.titulo}","${textoLimpo}"\n`;
     });
@@ -163,7 +185,6 @@ export default function CicloAtivo({ route, navigation }) {
             <Text style={styles.boldText}>Área Utilizada: </Text>{relatorioFinal.areaM2} m²
           </Text>
 
-          {/* HISTÓRICO DE ANOTAÇÕES IMPRESSO NO FORMULÁRIO */}
           <View style={styles.historicoBox}>
             <Text style={styles.historicoTitle}>📖 Diário de Anotações do Campo:</Text>
             {relatorioFinal.historico && relatorioFinal.historico.map((item) => (
@@ -195,6 +216,7 @@ export default function CicloAtivo({ route, navigation }) {
             onPress={() => {
               setRelatorioFinal(null);
               setPassoIndex(0);
+              setDiasCorridos(0);
               setAnotacoes({});
               navigation.navigate('Buscador');
             }}
@@ -230,7 +252,7 @@ export default function CicloAtivo({ route, navigation }) {
         <Text style={styles.stepHeader}>Passo {passoIndex + 1} de {totalPassos}: {passoAtual.titulo}</Text>
         <Text style={styles.stepDetail}>{passoAtual.detalhe}</Text>
 
-        {/* CAIXA DE ANOTAÇÕES DO PASSO ATUAL */}
+        {/* CAIXA DE ANOTAÇÕES */}
         <View style={styles.anotacaoSection}>
           <Text style={styles.anotacaoLabel}>📝 Anotações / Observações deste passo:</Text>
           <TextInput
@@ -270,13 +292,7 @@ export default function CicloAtivo({ route, navigation }) {
 
           <TouchableOpacity 
             style={styles.btnNext} 
-            onPress={() => {
-              if (passoIndex === totalPassos - 1) {
-                // Ao clicar no último passo, finaliza no banco antes
-                finalizarCicloNoBanco();
-              }
-              solicitarAvanco();
-            }}
+            onPress={solicitarAvanco}
           >
             <Text style={styles.btnText}>
               {passoIndex === totalPassos - 1 ? 'Finalizar o ciclo 🏁' : `Concluir Passo ${passoIndex + 1} ➡️`}
@@ -284,8 +300,13 @@ export default function CicloAtivo({ route, navigation }) {
           </TouchableOpacity>
         </View>
 
+        {/* Botão de acrescentar dia no último passo */}
         {passoIndex === totalPassos - 1 && (
-          <TouchableOpacity style={styles.btnAddDay} onPress={() => setDiasExtra(prev => prev + 1)}>
+          <TouchableOpacity 
+            style={styles.btnAddDay} 
+            onPress={adicionarDiaExtra}
+            activeOpacity={0.7}
+          >
             <Text style={styles.btnAddDayText}>➕ Acrescentar +1 dia ao ciclo (Colheita em andamento)</Text>
           </TouchableOpacity>
         )}
@@ -348,7 +369,6 @@ export default function CicloAtivo({ route, navigation }) {
   );
 }
 
-
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 16, backgroundColor: '#F3F4F6' },
   title: { fontSize: 20, fontWeight: 'bold', color: '#15803D', textAlign: 'center', marginBottom: 16 },
@@ -363,7 +383,6 @@ const styles = StyleSheet.create({
   stepHeader: { fontSize: 18, fontWeight: 'bold', color: '#166534', marginBottom: 8 },
   stepDetail: { fontSize: 15, color: '#374151', marginBottom: 16, lineHeight: 22 },
 
-  // Estilos da Caixa de Anotação do Passo
   anotacaoSection: { backgroundColor: '#F9FAFB', padding: 12, borderRadius: 8, borderWidth: 1, borderColor: '#E5E7EB', marginBottom: 16 },
   anotacaoLabel: { fontSize: 13, fontWeight: 'bold', color: '#166534', marginBottom: 6 },
   anotacaoInput: { backgroundColor: '#FFF', borderWidth: 1, borderColor: '#D1D5DB', borderRadius: 6, padding: 10, fontSize: 13, color: '#1F2937', textAlignVertical: 'top' },
@@ -380,7 +399,6 @@ const styles = StyleSheet.create({
   btnAddDay: { marginTop: 16, backgroundColor: '#EAB308', padding: 12, borderRadius: 8, alignItems: 'center' },
   btnAddDayText: { color: '#FFF', fontWeight: 'bold', fontSize: 13 },
   
-  // Estilos do Relatório
   relatorioItem: { fontSize: 16, color: '#1F2937', marginBottom: 10 },
   historicoBox: { marginTop: 16, paddingTop: 16, borderTopWidth: 1, borderColor: '#E5E7EB' },
   historicoTitle: { fontSize: 16, fontWeight: 'bold', color: '#166534', marginBottom: 10 },
@@ -391,12 +409,11 @@ const styles = StyleSheet.create({
   downloadBox: { marginTop: 16, paddingTop: 16, borderTopWidth: 1, borderColor: '#E5E7EB' },
   downloadTitle: { fontWeight: 'bold', color: '#374151', marginBottom: 12, fontSize: 15 },
   downloadRow: { flexDirection: 'row', gap: 10 },
-  btnCsv: { backgroundColor: '#0284C7', padding: 12, borderRadius: 8, flex: 1, alignItems: 'center' },
+  btnCsv: { backgroundColor: '#2d6b8a', padding: 12, borderRadius: 8, flex: 1, alignItems: 'center' },
   btnPdf: { backgroundColor: '#DC2626', padding: 12, borderRadius: 8, flex: 1, alignItems: 'center' },
   btnNovoCiclo: { marginTop: 24, backgroundColor: '#15803D', padding: 14, borderRadius: 8, alignItems: 'center' },
   btnNovoCicloText: { color: '#FFF', fontWeight: 'bold', fontSize: 15 },
 
-  // Modais
   modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center' },
   modalBox: { backgroundColor: '#FFF', padding: 20, borderRadius: 12, width: '85%', alignItems: 'center' },
   modalTitle: { fontSize: 18, fontWeight: 'bold', color: '#1F2937', marginBottom: 8 },
@@ -408,6 +425,5 @@ const styles = StyleSheet.create({
   btnStoreAmazon: { backgroundColor: '#FF9900', padding: 12, borderRadius: 8, width: '100%', alignItems: 'center', marginBottom: 8 },
   btnCloseTool: { padding: 10, marginTop: 4 },
   btnCloseText: { color: '#6B7280', fontWeight: 'bold' },
-  boldText: { fontWeight: 'bold', color: '#1b5e20'
-  }
+  boldText: { fontWeight: 'bold', color: '#1b5e20' }
 });

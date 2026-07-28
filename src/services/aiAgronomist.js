@@ -1,30 +1,57 @@
-import { GoogleGenAI } from '@google/genai';
-
-// Instancia o cliente usando a variável de ambiente do Expo
-const apiKey = process.env.EXPO_PUBLIC_GEMINI_API_KEY;
-const ai = new GoogleGenAI({ apiKey });
+// src/services/aiAgronomist.js
 
 export async function perguntarAgronomo(pergunta, cultura = 'Horta') {
+  // 1. Busca a chave com prioridade para a convenção do Expo
+  const apiKey = 
+    process.env.EXPO_PUBLIC_GEMINI_API_KEY || 
+    process.env.GEMINI_API_KEY || 
+    process.env.NEXT_PUBLIC_GEMINI_API_KEY;
+
   if (!apiKey) {
-    return 'Erro: Chave de API não encontrada. Verifique o arquivo .env e reinicie o servidor com "npx expo start -c".';
+    console.error('Chave do Gemini não configurada.');
+    return 'Erro: Chave de API não encontrada. Verifique se EXPO_PUBLIC_GEMINI_API_KEY está configurada no seu arquivo .env ou no painel da Vercel.';
   }
 
+  // 2. Endpoint usando o modelo Gemini 2.0 Flash oficial
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
+
+  const promptSystem = 
+    `Você é o "Agrônomo Plante e Colha Muito", um especialista agrícola experiente, prático e didático. ` +
+    `O usuário está cultivando atualmente a cultura de: "${cultura}". ` +
+    `Dê respostas focadas e práticas para o campo sobre manejo, solo, controle de pragas, adubação e irrigação. ` +
+    `Mantenha o tom encorajador e amigável.`;
+
   try {
-    const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
-      contents: pergunta,
-      config: {
-        systemInstruction: 
-          `Você é o "Agrônomo Plante e Colha Muito", um especialista agrícola experiente, prático e didático. ` +
-          `O usuário está cultivando atualmente a cultura de: "${cultura}". ` +
-          `Dê respostas focadas e práticas para o campo sobre manejo, solo, controle de pragas, adubação e irrigação. ` +
-          `Mantenha o tom encorajador e amigável.`,
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
       },
+      body: JSON.stringify({
+        system_instruction: {
+          parts: [{ text: promptSystem }]
+        },
+        contents: [
+          {
+            role: 'user',
+            parts: [{ text: pergunta }]
+          }
+        ]
+      }),
     });
 
-    return response.text || 'Não consegui obter uma resposta no momento.';
+    if (!response.ok) {
+      const errorData = await response.json();
+      console.error('Erro na resposta da API Gemini:', errorData);
+      return 'Desculpe, a API do Gemini retornou um erro ao processar a pergunta. Verifique suas credenciais.';
+    }
+
+    const data = await response.json();
+    const textResponse = data.candidates?.[0]?.content?.parts?.[0]?.text;
+
+    return textResponse || 'Não consegui obter uma resposta no momento.';
   } catch (error) {
-    console.error('Erro na chamada à IA:', error);
-    return 'Desculpe, tive um problema ao consultar as informações agrícolas. Tente novamente em instantes.';
+    console.error('Erro na chamada HTTP à IA:', error);
+    return 'Desculpe, tive um problema ao conectar com o serviço agrícola. Tente novamente em instantes.';
   }
 }

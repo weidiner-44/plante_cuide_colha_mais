@@ -1,12 +1,10 @@
-// src/services/affiliateLinks.js
-
 export const TOOL_LINKS = {
   'Roçadeira': {
     mercadoLivre: 'https://lista.mercadolivre.com.br/rocadeira',
     amazon: 'https://www.amazon.com.br/s?k=rocadeira'
   },
   'Enxada': {
-    mercadoLivre: 'https://lista.mercadolivre.com.br/enxada',
+    mercadoLivre: 'https://www.mercadolivre.com.br/enxada-oca-26cm-aco-temperado-reforcado-para-capina-sem-cabo/up/MLBU4023384793?pdp_filters=item_id%3AMLB4723115359&matt_tool=38524122&ua=vI0KQ81TZPvLFvXrIYKZbZaiJRq2Nxi5619vzbbCZvM5lQsz#origin=share&sid=share&wid=MLB4723115359&action=copy',
     amazon: 'https://www.amazon.com.br/s?k=enxada'
   },
   'Picareta': {
